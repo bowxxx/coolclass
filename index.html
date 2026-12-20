@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoolClass — Heat &amp; Air Safety for Students</title>
+<meta name="description" content="Free offline-first tool that estimates classroom heat stress and stale air, then turns it into a hydration, ventilation and break plan students can act on.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true">🌡️</span>
+    <div><strong>CoolClass</strong><small data-i18n="tagline">Heat &amp; air safety for students</small></div>
+  </div>
+  <div class="top-actions">
+    <button id="langToggle" class="btn ghost" type="button">Bahasa Indonesia</button>
+    <button id="printBtn" class="btn ghost" type="button" data-i18n="print">Print report</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 data-i18n="heroTitle">Is your classroom too hot to learn in?</h1>
+    <p data-i18n="heroBody">Millions of students study in hot, crowded, poorly ventilated rooms. CoolClass turns four simple observations into a heat-stress score, a stale-air estimate, and a concrete plan for water, ventilation and breaks — free, offline, no account, no sensors.</p>
+    <div class="presets" role="group" aria-label="Presets">
+      <span data-i18n="tryPreset">Try a preset:</span>
+      <button class="btn chip" data-preset="jakartaClassroom" type="button">🏫 <span data-i18n="pJakarta">Hot classroom</span></button>
+      <button class="btn chip" data-preset="library" type="button">📚 <span data-i18n="pLibrary">Library</span></button>
+      <button class="btn chip" data-preset="sportsHall" type="button">🏃 <span data-i18n="pSports">Sports hall</span></button>
+      <button class="btn chip" data-preset="examRoom" type="button">📝 <span data-i18n="pExam">Crowded exam room</span></button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="inputsTitle">
+      <h2 id="inputsTitle" data-i18n="inputs">Your room right now</h2>
+      <form id="roomForm">
+        <label><span data-i18n="temp">Air temperature</span> <output id="tempOut"></output>
+          <input type="range" id="tempC" min="18" max="42" step="0.5" value="33"></label>
+        <label><span data-i18n="humidity">Humidity</span> <output id="rhOut"></output>
+          <input type="range" id="rh" min="20" max="100" step="1" value="78"></label>
+        <label><span data-i18n="students">People in the room</span> <output id="occOut"></output>
+          <input type="range" id="occupants" min="1" max="80" step="1" value="36"></label>
+        <label><span data-i18n="volume">Room volume</span> <output id="volOut"></output>
+          <input type="range" id="volumeM3" min="40" max="1000" step="10" value="168"></label>
+        <label><span data-i18n="windows">Windows open</span> <output id="winOut"></output>
+          <input type="range" id="windows" min="0" max="12" step="1" value="2"></label>
+        <label><span data-i18n="fans">Fans on</span> <output id="fanOut"></output>
+          <input type="range" id="fans" min="0" max="8" step="1" value="2"></label>
+        <label><span data-i18n="weight">Your body weight</span> <output id="weightOut"></output>
+          <input type="range" id="weightKg" min="30" max="110" step="1" value="52"></label>
+        <div class="row">
+          <label class="inline"><span data-i18n="activity">Activity</span>
+            <select id="activity">
+              <option value="sedentary" data-i18n="sedentary">Sitting / studying</option>
+              <option value="light" data-i18n="light">Light movement</option>
+              <option value="active" data-i18n="active">Sport / active</option>
+            </select></label>
+          <label class="inline check"><input type="checkbox" id="doorOpen"> <span data-i18n="door">Door open</span></label>
+        </div>
+      </form>
+      <p class="hint" data-i18n="hint">No thermometer? Use your weather app's temperature and humidity for your area.</p>
+    </section>
+
+    <section class="card result" aria-labelledby="resultTitle">
+      <h2 id="resultTitle" data-i18n="result">Classroom risk</h2>
+      <div class="gaugeWrap">
+        <svg viewBox="0 0 200 120" class="gauge" role="img" aria-label="Risk gauge">
+          <path d="M20 105 A85 85 0 0 1 180 105" fill="none" stroke="#e5e7eb" stroke-width="16" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M20 105 A85 85 0 0 1 180 105" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"/>
+        </svg>
+        <div class="gaugeText"><strong id="scoreNum">–</strong><span id="scoreLevel">–</span></div>
+      </div>
+      <div class="factors" id="factors"></div>
+      <div class="statGrid">
+        <div class="stat"><span data-i18n="feelsLike">Feels like (heat index)</span><strong id="statHi">–</strong><small id="statHiBand"></small></div>
+        <div class="stat"><span data-i18n="co2">Estimated CO₂</span><strong id="statCo2">–</strong><small id="statCo2Band"></small></div>
+        <div class="stat"><span data-i18n="water">Drink about</span><strong id="statWater">–</strong><small data-i18n="perHour">per hour, in small sips</small></div>
+        <div class="stat"><span data-i18n="rhythm">Study rhythm</span><strong id="statRhythm">–</strong><small data-i18n="rhythmSub">focus / break minutes</small></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="planTitle">
+      <h2 id="planTitle" data-i18n="plan">Your action plan</h2>
+      <p class="hint"><span data-i18n="planHint">Tick actions off as your class does them.</span> <strong id="planProgress"></strong></p>
+      <ul id="actionList" class="actions"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="timerTitle">
+      <h2 id="timerTitle" data-i18n="timer">Focus &amp; break timer</h2>
+      <div class="timerFace"><span id="timerMode">Focus</span><strong id="timerClock">25:00</strong></div>
+      <div class="row center">
+        <button id="timerStart" class="btn primary" type="button" data-i18n="start">Start</button>
+        <button id="timerReset" class="btn" type="button" data-i18n="reset">Reset</button>
+        <button id="timerSync" class="btn" type="button" data-i18n="syncTimer">Use recommended rhythm</button>
+      </div>
+      <p class="hint center" data-i18n="timerHint">When the break starts: stand up, drink water, open windows wide for 2 minutes.</p>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="logTitle">
+    <h2 id="logTitle" data-i18n="log">Class log</h2>
+    <p class="hint" data-i18n="logHint">Save a reading each lesson. The chart shows whether your room is getting safer — evidence you can show a teacher. Data stays in this browser only.</p>
+    <div class="row">
+      <button id="logAdd" class="btn primary" type="button" data-i18n="logAdd">Save current reading</button>
+      <button id="logSample" class="btn" type="button" data-i18n="logSample">Load sample week</button>
+      <button id="logCsv" class="btn" type="button" data-i18n="logCsv">Download CSV</button>
+      <button id="logClear" class="btn ghost" type="button" data-i18n="logClear">Clear log</button>
+    </div>
+    <canvas id="logChart" width="920" height="260" aria-label="Risk score over saved readings"></canvas>
+    <p id="logSummary" class="hint"></p>
+    <div class="tableWrap"><table id="logTable"></table></div>
+  </section>
+
+  <section class="card science">
+    <h2 data-i18n="science">How it works</h2>
+    <ul>
+      <li data-i18n="sci1">Heat index uses the NOAA Rothfusz regression — how hot humid air actually feels to a body.</li>
+      <li data-i18n="sci2">CO₂ is a steady-state estimate from people, room volume and ventilation (windows, fans, door). Above ~1,000 ppm, air feels stale and concentration drops.</li>
+      <li data-i18n="sci3">The 0–100 score combines heat, stale air and crowding, with the breakdown shown — no black box.</li>
+      <li data-i18n="sci4">Everything runs locally in your browser. No account, no tracking, works offline after first load.</li>
+    </ul>
+    <p class="disclaimer" data-i18n="disclaimer">⚠️ CoolClass gives general awareness estimates, not medical advice. If someone feels dizzy, nauseous or faint, stop, move to shade, drink water and tell a teacher or medical professional immediately.</p>
+  </section>
+</main>
+<footer><span data-i18n="footer">Built for GenHacks 2026 · Healthcare &amp; Environmental track · Free &amp; open source (MIT)</span></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
